@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Course Registrations Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f4f5f7;
+    color: #1a1a2e;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: #0f172a;
+    padding: 22px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 3px solid #378ADD;
+  }
+  header h1 { font-size: 18px; font-weight: 600; color: #fff; letter-spacing: -0.2px; }
+  header p  { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+  .badge {
+    background: #1e293b;
+    color: #94a3b8;
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid #334155;
+  }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 28px 32px; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .kpi {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px 20px;
+    border: 1px solid #e2e8f0;
+    border-top: 3px solid;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi:nth-child(1) { border-top-color: #378ADD; }
+  .kpi:nth-child(2) { border-top-color: #1D9E75; }
+  .kpi:nth-child(3) { border-top-color: #E24B4A; }
+  .kpi:nth-child(4) { border-top-color: #EF9F27; }
+  .kpi-val { font-size: 32px; font-weight: 700; color: #0f172a; line-height: 1; }
+  .kpi-lbl { font-size: 12px; color: #64748b; margin-top: 6px; font-weight: 500; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .row3 { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 16px; margin-bottom: 16px; }
+  .row-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px 22px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    margin-bottom: 14px;
+    letter-spacing: -0.1px;
+  }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .leg { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #64748b; }
+  .leg-sq { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+  .geo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 12px; }
+  .geo-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 9px; background: #f8fafc; border-radius: 6px;
+    font-size: 12px; border: 1px solid #f1f5f9;
+  }
+  .geo-name { color: #64748b; }
+  .geo-n { font-weight: 600; color: #0f172a; }
+
+  .insight-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 16px; }
+  .insight {
+    border: 1px solid #e2e8f0;
+    border-left-width: 4px;
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #fff;
+  }
+  .ins-head { font-size: 11px; font-weight: 600; color: #64748b; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .ins-body { font-size: 12px; color: #334155; line-height: 1.6; }
+
+  .q-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .q-chip {
+    background: #f8fafc; border-radius: 8px; padding: 8px 12px;
+    font-size: 12px; color: #64748b; display: flex;
+    justify-content: space-between; align-items: center;
+    border: 1px solid #f1f5f9;
+  }
+  .q-n { font-weight: 700; color: #0f172a; font-size: 13px; }
+
+  .stat-mini { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+  .stat-mini-row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid #f1f5f9; }
+  .stat-mini-row:last-child { border-bottom: none; }
+  .stat-mini-label { color: #64748b; }
+  .stat-mini-val { font-weight: 600; color: #0f172a; }
+
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 11px;
+    color: #94a3b8;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 8px;
+  }
+
+  @media (max-width: 900px) {
+    main { padding: 16px; }
+    .kpi-grid { grid-template-columns: repeat(2,1fr); }
+    .row2, .row3, .row-bottom { grid-template-columns: 1fr; }
+    .insight-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Python Course — Registration Dashboard</h1>
+    <p>May 23–30, 2026 &nbsp;·&nbsp; 108 responses</p>
+  </div>
+  <div class="badge">Sayem · Claude.ai</div>
+</header>
+
+<main>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-val">108</div><div class="kpi-lbl">Total registrations</div></div>
+    <div class="kpi"><div class="kpi-val">13</div><div class="kpi-lbl">Countries represented</div></div>
+    <div class="kpi"><div class="kpi-val">55%</div><div class="kpi-lbl">Complete beginners</div></div>
+    <div class="kpi"><div class="kpi-val">76%</div><div class="kpi-lbl">Are students</div></div>
+  </div>
+
+  <!-- Row 1 -->
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">Python skill level</div>
+      <div class="legend">
+        <span class="leg"><span class="leg-sq" style="background:#E24B4A"></span>Complete beginner 55%</span>
+        <span class="leg"><span class="leg-sq" style="background:#EF9F27"></span>Know a little 26%</span>
+        <span class="leg"><span class="leg-sq" style="background:#378ADD"></span>Comfortable 11%</span>
+        <span class="leg"><span class="leg-sq" style="background:#1D9E75"></span>Used before 8%</span>
+      </div>
+      <div style="position:relative;height:220px">
+        <canvas id="c1" role="img" aria-label="Doughnut chart: 59 complete beginners, 28 know a little, 12 comfortable, 9 used before">59 complete beginners, 28 know a little, 12 comfortable, 9 used before.</canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Skill level by participant type</div>
+      <div class="legend">
+        <span class="leg"><span class="leg-sq" style="background:#E24B4A"></span>Beginner</span>
+        <span class="leg"><span class="leg-sq" style="background:#EF9F27"></span>Know a little</span>
+        <span class="leg"><span class="leg-sq" style="background:#378ADD"></span>Comfortable</span>
+        <span class="leg"><span class="leg-sq" style="background:#1D9E75"></span>Used before</span>
+      </div>
+      <div style="position:relative;height:220px">
+        <canvas id="c2" role="img" aria-label="Stacked bar chart of skill by type">Students: 46 beginners, 23 little, 8 comfortable, 5 used. Professionals: 10/4/4/3. Business owners: 3/0/0/0.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2 -->
+  <div class="row3">
+    <div class="card">
+      <div class="card-title">Learning goals</div>
+      <div style="position:relative;height:265px">
+        <canvas id="c3" role="img" aria-label="Horizontal bar: Data analytics 31, AI/ML 28, Career dev 19, University 15, Freelancing 7, Automation 5, Personal 5, Other 3">Goals ranked from most to least common.</canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Geographic distribution</div>
+      <div class="geo-grid">
+        <div class="geo-row"><span>🇧🇩 <span class="geo-name">Bangladesh</span></span><span class="geo-n">81</span></div>
+        <div class="geo-row"><span>🇦🇺 <span class="geo-name">Australia</span></span><span class="geo-n">7</span></div>
+        <div class="geo-row"><span>🇲🇾 <span class="geo-name">Malaysia</span></span><span class="geo-n">3</span></div>
+        <div class="geo-row"><span>🇺🇸 <span class="geo-name">USA</span></span><span class="geo-n">2</span></div>
+        <div class="geo-row"><span>🇬🇧 <span class="geo-name">UK</span></span><span class="geo-n">2</span></div>
+        <div class="geo-row"><span>🇯🇵 <span class="geo-name">Japan</span></span><span class="geo-n">1</span></div>
+        <div class="geo-row"><span>🇩🇰 <span class="geo-name">Denmark</span></span><span class="geo-n">1</span></div>
+        <div class="geo-row"><span>🇮🇪 <span class="geo-name">Ireland</span></span><span class="geo-n">1</span></div>
+        <div class="geo-row"><span>🇷🇺 <span class="geo-name">Russia</span></span><span class="geo-n">1</span></div>
+        <div class="geo-row"><span>🇹🇼 <span class="geo-name">Taiwan</span></span><span class="geo-n">1</span></div>
+      </div>
+      <div style="position:relative;height:100px">
+        <canvas id="c4" role="img" aria-label="Pie chart: Bangladesh 75%, Australia 6%, Others 19%">Bangladesh 75%, Australia 6%, Others 19%.</canvas>
+      </div>
+      <div class="legend" style="margin-top:8px;margin-bottom:0">
+        <span class="leg"><span class="leg-sq" style="background:#378ADD"></span>Bangladesh 75%</span>
+        <span class="leg"><span class="leg-sq" style="background:#1D9E75"></span>Australia 6%</span>
+        <span class="leg"><span class="leg-sq" style="background:#EF9F27"></span>Others 19%</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Daily registrations</div>
+      <div style="position:relative;height:175px">
+        <canvas id="c5" role="img" aria-label="Line chart May 23-30: 1,60,8,12,10,5,8,4">1, 60, 8, 12, 10, 5, 8, 4 signups across 8 days.</canvas>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-row"><span class="stat-mini-label">Peak day</span><span class="stat-mini-val">May 24 · 60 signups</span></div>
+        <div class="stat-mini-row"><span class="stat-mini-label">Daily average</span><span class="stat-mini-val">13.5</span></div>
+        <div class="stat-mini-row"><span class="stat-mini-label">Days active</span><span class="stat-mini-val">8 days</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3 -->
+  <div class="row-bottom">
+    <div class="card">
+      <div class="card-title">Participant type</div>
+      <div style="position:relative;height:190px">
+        <canvas id="c6" role="img" aria-label="Horizontal bar: Students 82, Professionals 21, Business owners 3, Other 2">Students 82, Professionals 21, Business owners 3, Other 2.</canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Top questions from registrants</div>
+      <div class="q-grid">
+        <div class="q-chip">Is it paid / fee amount?<span class="q-n">7</span></div>
+        <div class="q-chip">Will classes be recorded?<span class="q-n">4</span></div>
+        <div class="q-chip">Course duration / outline?<span class="q-n">4</span></div>
+        <div class="q-chip">Help with AI/ML research?<span class="q-n">3</span></div>
+        <div class="q-chip">Suitable for non-CS students?<span class="q-n">3</span></div>
+        <div class="q-chip">Freelancing outcomes?<span class="q-n">2</span></div>
+        <div class="q-chip">Do I need a PC?<span class="q-n">1</span></div>
+        <div class="q-chip">Job placement support?<span class="q-n">1</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Insights -->
+  <div class="insight-row">
+    <div class="insight" style="border-left-color:#E24B4A">
+      <div class="ins-head">Skill profile</div>
+      <div class="ins-body">55% are complete beginners. Only 9% have used Python meaningfully before. Start from absolute zero.</div>
+    </div>
+    <div class="insight" style="border-left-color:#378ADD">
+      <div class="ins-head">Primary motivation</div>
+      <div class="ins-body">Data analytics + AI/ML = 55% of goals. Align curriculum and real-world examples to these two tracks.</div>
+    </div>
+    <div class="insight" style="border-left-color:#1D9E75">
+      <div class="ins-head">Audience</div>
+      <div class="ins-body">76% students, 75% from Bangladesh. Global diaspora in AU, MY, US, UK reached via social channels.</div>
+    </div>
+  </div>
+
+</main>
+
+<footer>Python Course Registration Dashboard &nbsp;·&nbsp; Built with Chart.js &nbsp;·&nbsp; Data: May 2026</footer>
+
+<script>
+const C = ['#E24B4A','#EF9F27','#378ADD','#1D9E75','#7F77DD','#D4537E','#D85A30','#888780','#5DCAA5'];
+const base = { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } } };
+const sc = { ticks:{ color:'#94a3b8', font:{ size:11 } }, grid:{ color:'rgba(0,0,0,0.06)' } };
+
+new Chart(document.getElementById('c1'),{
+  type:'doughnut',
+  data:{
+    labels:['Complete beginner','Know a little','Comfortable basics','Used before'],
+    datasets:[{ data:[59,28,12,9], backgroundColor:[C[0],C[1],C[2],C[3]], borderColor:'#fff', borderWidth:3, hoverOffset:8 }]
+  },
+  options:{ ...base, cutout:'60%', plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: c=>' '+c.label+': '+c.parsed+' ('+Math.round(c.parsed/108*100)+'%)' } } } }
+});
+
+new Chart(document.getElementById('c2'),{
+  type:'bar',
+  data:{
+    labels:['Students','Professionals','Business owners'],
+    datasets:[
+      { label:'Beginner',    data:[46,10,3], backgroundColor:C[0], borderRadius:3, borderSkipped:false },
+      { label:'Know a little', data:[23,4,0], backgroundColor:C[1], borderRadius:3, borderSkipped:false },
+      { label:'Comfortable', data:[8,4,0],  backgroundColor:C[2], borderRadius:3, borderSkipped:false },
+      { label:'Used before', data:[5,3,0],  backgroundColor:C[3], borderRadius:3, borderSkipped:false }
+    ]
+  },
+  options:{ ...base, scales:{ x:{ ...sc, stacked:true, grid:{display:false} }, y:{ ...sc, stacked:true } } }
+});
+
+new Chart(document.getElementById('c3'),{
+  type:'bar',
+  data:{
+    labels:['Data analytics','AI / machine learning','Career development','University / research','Freelancing','Automation','Personal interest','Other'],
+    datasets:[{ data:[31,28,19,15,7,5,5,3], backgroundColor:[C[2],C[4],C[3],C[1],C[5],C[6],C[7],C[8]], borderRadius:4, borderSkipped:false }]
+  },
+  options:{ ...base, indexAxis:'y', scales:{ x:{ ...sc }, y:{ ...sc, grid:{display:false}, ticks:{...sc.ticks, autoSkip:false} } }, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: c=>' '+c.parsed.x+' registrants' } } } }
+});
+
+new Chart(document.getElementById('c4'),{
+  type:'pie',
+  data:{
+    labels:['Bangladesh','Australia','Others'],
+    datasets:[{ data:[81,7,20], backgroundColor:[C[2],C[3],C[1]], borderColor:'#fff', borderWidth:2 }]
+  },
+  options:{ ...base, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: c=>' '+c.label+': '+Math.round(c.parsed/108*100)+'%' } } } }
+});
+
+new Chart(document.getElementById('c5'),{
+  type:'line',
+  data:{
+    labels:['May 23','May 24','May 25','May 26','May 27','May 28','May 29','May 30'],
+    datasets:[{ data:[1,60,8,12,10,5,8,4], borderColor:C[2], backgroundColor:'rgba(55,138,221,0.10)', borderWidth:2.5, fill:true, tension:0.38, pointBackgroundColor:C[2], pointRadius:4, pointHoverRadius:7 }]
+  },
+  options:{ ...base, scales:{ x:{ ...sc, ticks:{...sc.ticks, maxRotation:35} }, y:{ ...sc, min:0 } } }
+});
+
+new Chart(document.getElementById('c6'),{
+  type:'bar',
+  data:{
+    labels:['Students','Working professionals','Business owners','Other'],
+    datasets:[{ data:[82,21,3,2], backgroundColor:[C[2],C[3],C[1],C[7]], borderRadius:4, borderSkipped:false }]
+  },
+  options:{ ...base, indexAxis:'y', scales:{ x:{ ...sc }, y:{ ...sc, grid:{display:false}, ticks:{...sc.ticks, autoSkip:false} } }, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: c=>' '+c.parsed.x+' registrants' } } } }
+});
+</script>
+</body>
+</html>
